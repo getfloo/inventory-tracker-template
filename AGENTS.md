@@ -38,6 +38,8 @@ low stock, and `scripts/test` checks the app. Extend these, do not rebuild them.
   create items. Every movement stores who recorded it (`actor_id`, `actor_name`).
 - Items are never deleted: their movement history is the audit trail.
 
+The [Shopify stock-sync replay](examples/shopify-stock-sync) exercises duplicate and stale deliveries against a local ledger. Its README links to the ecommerce hosting guide and gives the exact test command.
+
 ## Where to work
 - Pages: `app/`. `app/layout.tsx` wraps every page in the top bar and a wide content
   area: set `APP_NAME` there and link each new page from its nav. Global styles and

@@ -13,6 +13,8 @@ A shared inventory tracker for a warehouse, stockroom or office: your team signs
 - **Agent API.** Your agents can list low-stock items, read an item with its recent movements and record movements, with your own floo key or an app API key, and a generated OpenAPI document.
 - **Managed Postgres.** Migrations run once per deploy. Nothing to provision.
 
+Try the [Shopify stock-sync replay](examples/shopify-stock-sync). It loses an acknowledgement, restarts and rejects an older count. Run it locally with Node.
+
 ## Deploy with your agent
 
 Paste this into Claude Code, Codex or Cursor:
