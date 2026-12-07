@@ -1,0 +1,17 @@
+{
+  "opening": {
+    "shop": "warehouse.example",
+    "eventId": "opening-1",
+    "payload": { "inventory_item_id": "101", "location_id": "7", "available": 20, "updated_at": "2026-10-01T09:00:00Z" }
+  },
+  "latest": {
+    "shop": "warehouse.example",
+    "eventId": "update-3",
+    "payload": { "inventory_item_id": "101", "location_id": "7", "available": 17, "updated_at": "2026-10-01T09:10:00Z" }
+  },
+  "late": {
+    "shop": "warehouse.example",
+    "eventId": "update-2",
+    "payload": { "inventory_item_id": "101", "location_id": "7", "available": 19, "updated_at": "2026-10-01T09:05:00Z" }
+  }
+}
