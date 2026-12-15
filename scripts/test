@@ -5,4 +5,4 @@ cd "$(dirname "$0")/.."
 ./node_modules/.bin/tsc --noEmit
 ./node_modules/.bin/eslint . --max-warnings=0
 ./node_modules/.bin/vitest run
-node --experimental-sqlite --test examples/shopify-stock-sync/verify.mjs
+node --experimental-sqlite --test examples/stock-sync-replay/verify.mjs
