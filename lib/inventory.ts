@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { isLowStock, items, lowStockReports, stockMovements } from "@/db/schema";
@@ -91,7 +91,7 @@ export const isLow = (item: Pick<Item, "quantityOnHand" | "reorderPoint">) => it
 
 type Actor = { id: string; name: string };
 const isUuid = (id: string) => z.uuid().safeParse(id).success;
-type Transaction = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
+export type Transaction = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
 
 /** Who to record on a movement: the signed-in person, or the API consumer holding the key. */
 export function actorFor(caller: Caller): Actor {
@@ -112,6 +112,10 @@ export async function getItem(id: string): Promise<Item | undefined> {
   if (!isUuid(id)) return undefined;
   const [item] = await getDb().select().from(items).where(eq(items.id, id));
   return item;
+}
+
+export async function getItems(ids: string[]): Promise<Item[]> {
+  return ids.length === 0 ? [] : getDb().select().from(items).where(inArray(items.id, ids));
 }
 
 export async function listMovements(itemId: string, limit: number): Promise<Movement[]> {
@@ -147,6 +151,36 @@ async function applyMovement(tx: Transaction, itemId: string, input: z.infer<typ
 export async function recordMovement(itemId: string, input: z.infer<typeof MovementInput>, actor: Actor) {
   if (!isUuid(itemId)) return undefined;
   return getDb().transaction((tx) => applyMovement(tx, itemId, input, actor));
+}
+
+export const MovementsInput = z.object({
+  movements: z.array(MovementInput.extend({ itemId: z.uuid({ error: "Each movement needs an item id." }) }))
+    .min(1, { error: "Record at least one movement." })
+    .max(20, { error: "Record at most 20 movements at once." }),
+});
+
+/** Records several movements in the caller's transaction: all of them, or none if one is refused. */
+export async function recordMovements(tx: Transaction, { movements }: z.infer<typeof MovementsInput>, actor: Actor) {
+  // Lock items in one order, so two batches that share items cannot deadlock.
+  const ordered = movements.toSorted((a, b) => a.itemId.localeCompare(b.itemId));
+  const updated = new Map<string, Item>();
+  for (const { itemId, ...input } of ordered) {
+    const result = await applyMovement(tx, itemId, input, actor);
+    if (!result) throw new InvalidInput(`No item has the id ${itemId}.`);
+    updated.set(itemId, result.item);
+  }
+  return [...updated.values()];
+}
+
+export const ReorderPointInput = z.object({
+  itemId: z.uuid({ error: "Choose an item." }),
+  reorderPoint: ItemInput.shape.reorderPoint,
+});
+
+export async function setReorderPoint(tx: Transaction, { itemId, reorderPoint }: z.infer<typeof ReorderPointInput>): Promise<Item> {
+  const [item] = await tx.update(items).set({ reorderPoint, updatedAt: new Date() }).where(eq(items.id, itemId)).returning();
+  if (!item) throw new InvalidInput(`No item has the id ${itemId}.`);
+  return item;
 }
 
 // Postgres reports a unique violation as 23505; drizzle wraps the driver error in `cause`.
