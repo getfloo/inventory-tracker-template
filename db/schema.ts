@@ -1,5 +1,5 @@
 import { lte, sql } from "drizzle-orm";
-import { check, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { check, index, integer, json, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 // No "server-only" import here: scripts/low-stock.ts (the cron job) and scripts/seed.ts
 // import this file directly.
@@ -63,3 +63,23 @@ export const lowStockReports = pgTable("low_stock_reports", {
   itemCount: integer("item_count").notNull(),
   items: jsonb("items").$type<LowStockItem[]>().notNull(),
 }, (table) => [index("low_stock_reports_checked_at_idx").on(table.checkedAt)]);
+
+/** A person's conversations with the assistant. Only that person can read them: lib/assistant.ts filters by user_id. */
+export const conversations = pgTable("conversations", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: text("user_id").notNull(),
+  title: text("title").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [index("conversations_user_id_updated_at_idx").on(table.userId, table.updatedAt)]);
+
+// One row per model message, only ever appended. The primary key makes two replies to the
+// same conversation collide instead of interleaving. content is json, not jsonb: jsonb
+// reorders object keys, and the model's own messages must go back to it unchanged.
+export const conversationMessages = pgTable("conversation_messages", {
+  conversationId: uuid("conversation_id").notNull().references(() => conversations.id),
+  position: integer("position").notNull(),
+  role: text("role", { enum: ["user", "assistant"] }).notNull(),
+  content: json("content").$type<unknown[]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [primaryKey({ columns: [table.conversationId, table.position] })]);

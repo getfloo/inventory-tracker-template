@@ -20,6 +20,7 @@
     "seed": "NODE_OPTIONS=--conditions=react-server tsx scripts/seed.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "drizzle-orm": "^0.45.2",
     "next": "16.3.4",
     "postgres": "^3.4.7",

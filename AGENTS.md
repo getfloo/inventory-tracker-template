@@ -19,6 +19,7 @@ low stock, and `scripts/test` checks the app. Extend these, do not rebuild them.
   "record a movement" form, and the last low-stock check.
 - `/items/[id]`: one item, its movement form and its latest 50 movements.
 - `/items/new`, `/items/[id]/edit`: admins only.
+- Assistant: a chat panel on every page that answers from live stock and proposes changes.
 - `/api/items`, `/api/items/{id}`, `/api/items/{id}/movements`: the agent API.
 
 ## Inventory rules (keep these true)
@@ -39,6 +40,22 @@ low stock, and `scripts/test` checks the app. Extend these, do not rebuild them.
 - Items are never deleted: their movement history is the audit trail.
 
 The [stock-sync replay](examples/stock-sync-replay) exercises duplicate and stale deliveries against a local ledger. Its README links to the ecommerce hosting guide and gives the exact test command.
+
+## Assistant rules (keep these true)
+- It acts as the signed-in person. Every tool runs with their identity and checks their
+  role itself; never give it a tool that does more than the person could do on a page.
+- Tools in `READS` (`lib/assistant.ts`) run at once. Tools in `WRITES` run only from
+  `decide`, after the person presses Confirm, in the transaction that stores the result,
+  so a change is made once. Never run a write from the model's reply.
+- To add a tool: a zod `input`, a description, and a `run` that calls `lib/inventory.ts`.
+  A write takes the transaction, throws `UserError` for what the person can fix, and needs
+  its line on the confirmation card in `proposalLines`.
+- `conversation_messages` is append-only and belongs to one person: load it only through
+  `loadMessages`, which filters by the signed-in user.
+- The panel is `app/assistant/panel.tsx`; it talks to `app/assistant/route.ts`, which is
+  outside `/api` because a browser session calls it. The model, the monthly limit per
+  person and the error messages are in `lib/model.ts`. Model calls need a floo plan that
+  includes them (https://getfloo.com/docs/guides/models) and work only in the deployed app.
 
 ## Where to work
 - Pages: `app/`. `app/layout.tsx` wraps every page in the top bar and a wide content

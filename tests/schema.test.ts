@@ -39,6 +39,13 @@ describe("committed migrations", () => {
     expect(tables.get("low_stock_reports")).toContain('"item_count" integer NOT NULL');
   });
 
+  it("creates conversations that keep the model's messages byte for byte", () => {
+    expect(tables.get("conversations")).toContain('"user_id" text NOT NULL');
+    // json, not jsonb, which reorders keys.
+    expect(tables.get("conversation_messages")).toContain('"content" json NOT NULL');
+    expect(tables.get("conversation_messages")).toContain('PRIMARY KEY("conversation_id","position")');
+  });
+
   it("keeps SQL portable across managed tenant schemas", () => {
     expect(sql).not.toMatch(/"public"\.|CREATE SCHEMA|SET search_path/i);
     const journal = JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8"));
