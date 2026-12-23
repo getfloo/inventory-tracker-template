@@ -4,7 +4,7 @@ import type { User } from "@/lib/identity";
 
 // Model calls go through floo's endpoint and bill to the app's org, so there is no key
 // to store: https://getfloo.com/docs/guides/models. The other models are listed there.
-export const MODEL = "anthropic/claude-sonnet-5-5";
+export const MODEL = "anthropic/claude-opus-5-5";
 
 /** What one person's assistant may spend per UTC month, in dollars. */
 const MONTHLY_LIMIT_PER_PERSON = "5.00";
