@@ -16,6 +16,8 @@ A shared inventory tracker for a warehouse, stockroom or office: your team signs
 
 Try the [stock-sync replay](examples/stock-sync-replay). It loses an acknowledgement, restarts and rejects an older count. Run it locally with Node.
 
+For outbound updates, [reconcile each listing after a timeout](examples/marketplace-timeout). Two local Postgres connections test what happens when a new sale arrives before the worker records a result.
+
 ## Run the first request locally
 
 Use Node.js 24 and PostgreSQL 17 with `initdb`, `pg_ctl` and `psql` on `PATH`. In a fresh clone on macOS or Linux, run as a regular user.
