@@ -1,12 +1,12 @@
-# Inventory tracker template for floo
+# Inventory tracker template for Floo
 
 A shared inventory tracker for a warehouse, stockroom or office: your team signs in, records stock in and out, and sees what is running low.
 
-![Inventory tracker running on floo, with sample data](docs/screenshot.png)
+![Inventory tracker running on Floo, with sample data](docs/screenshot.png)
 
 ## What you get
 
-- **Sign-in for your team, with roles.** floo runs the login. Admins add and edit items; members record stock movements. Nobody else gets in.
+- **Sign-in for your team, with roles.** Floo runs the login. Admins add and edit items; members record stock movements. Nobody else gets in.
 - **Stock that always adds up.** Every change is a movement (in, out or adjustment) with who, when and a note. Quantity on hand is updated in the same database transaction, so it always equals the sum of the movements and can never go below zero.
 - **Low-stock view.** Search by SKU, name or location, filter to items at or below their reorder point, and open any item for its full movement history.
 - **A built-in assistant.** Ask "what do I need to reorder?" or say "we used 2 rolls of tape". It answers from live stock with the signed-in person's permissions, and changes nothing until they confirm. Conversations are saved and private to each person.
@@ -16,40 +16,58 @@ A shared inventory tracker for a warehouse, stockroom or office: your team signs
 
 Try the [stock-sync replay](examples/stock-sync-replay). It loses an acknowledgement, restarts and rejects an older count. Run it locally with Node.
 
-## Deploy with your agent
+## Run the first request locally
 
-Paste this into Claude Code, Codex or Cursor:
-
-```text
-Deploy the template at https://github.com/getfloo/inventory-tracker-template on floo for me.
-Follow https://getfloo.com/agents.md to create a floo-hosted project, replace its
-starter code with this template's files (keep the project's [app] name in
-floo.app.toml), push, and give me the live URL.
-```
-
-Or do it yourself. Click **Use this template** on GitHub to create your own repository, then:
+Use Node.js 24 and PostgreSQL 17 with `initdb`, `pg_ctl` and `psql` on `PATH`. In a fresh clone on macOS or Linux, run as a regular user.
 
 ```sh
-curl -fsSL https://getfloo.com/install.sh | bash
+npm ci --ignore-scripts --no-audit --no-fund
+scripts/test-postgres
+```
+
+The test declines a stock change, then sends two confirmations for a new proposal. It calls the assistant route with a simulated staff identity and model stream, checks the movement history in Postgres, reruns the migrations and runs the low-stock command locally.
+
+Expect `PASS: 3 rolls left, 1 outbound movement, 1 low-stock item`.
+
+The [test](tests/postgres.test.ts) uses a disposable Postgres database on a private Unix socket. It skips the hosted gateway and needs no keys. `floo dev` below uses your app's dev database instead.
+
+## Deploy with your agent
+
+Open the [template page](https://getfloo.com/templates/inventory-tracker) or [create your own repository](https://github.com/getfloo/inventory-tracker-template/generate). For [Claude Code](https://getfloo.com/docs/guides/agent-setup#allow-floo-commands), [Codex](https://getfloo.com/docs/deploy/codex) or another agent with terminal access, start in a clone of your copy.
+
+```text
+Read AGENTS.md and floo.app.toml. Keep the existing routes, access settings and migration command.
+Run the local Postgres check in the README. Confirm the target org and app name with me.
+Run floo deploy --preflight --json. Report any setup steps and wait for approval before deploying dev.
+```
+
+For a [Floo-hosted project](https://getfloo.com/docs/deploy/without-github), keep your project's app name when copying the template files. For your GitHub repository, commit and push any app name change before deploying. Use the [Floo CLI](https://getfloo.com/docs/introduction) from your own clone.
+
+```sh
 floo auth login
-git clone https://github.com/<you>/<your-repo>.git
-cd <your-repo>
+floo deploy --preflight --json
 floo deploy
 ```
 
-`floo deploy` connects your repository, creates the app and deploys it. If floo has no access to the repository yet, it stops with a link to install the floo GitHub App; finish that and run `floo deploy` again. Every push to your default branch deploys again. Then invite your team, and make at least one person an admin so they can add items:
+`floo deploy` connects your repository, creates the app and deploys it. If Floo has no access to the repository yet, it stops with a link to install the Floo GitHub App; finish that and run `floo deploy` again. Every push to your default branch deploys again. Then invite your team, and make at least one person an admin so they can add items:
 
 ```sh
-floo apps invite teammate@example.com --role member --app inventory-tracker
-floo apps invite lead@example.com --role admin --app inventory-tracker
+floo apps invite teammate@example.com --role member
+floo apps invite lead@example.com --role admin
 ```
 
 To give an agent access to the API, mint a key with the `api` scope:
 
 ```sh
-floo apps consumers create restock-agent --app inventory-tracker
-floo apps keys create restock-agent-key --consumer restock-agent --scope api --app inventory-tracker
+floo apps consumers create restock-agent
+floo apps keys create restock-agent-key --consumer restock-agent --scope api
 ```
+
+## Verify dev
+
+Sign in as an admin and add five rolls of tape with a reorder point of three. Record two rolls out. Reload the item and check for three left and one outbound movement. To try the assistant, [model calls](https://getfloo.com/docs/guides/models) require Pro or above and use credits.
+
+If dev still serves the previous revision, check `floo status --json` and open the [failed migration log](https://getfloo.com/docs/guides/deploy-migration-failed) for the failed deploy ID. Restore any edited migration from Git and add a new one. Check schema compatibility before a [code rollback](https://getfloo.com/docs/guides/rollbacks).
 
 ## Customize
 
@@ -66,8 +84,9 @@ Ask your agent to extend it. For example:
 ## Local development
 
 ```sh
-npm install
+npm ci
 floo dev --fixture-user you@example.com --fixture-role admin
+# In another terminal in the same directory
 floo run --service web -- npm run seed   # sample items, only into an empty database
 npm test
 ```
@@ -82,9 +101,9 @@ npm test
 | `/items/[id]` | everyone signed in | Item details, movement form, latest 50 movements |
 | `/items/new`, `/items/[id]/edit` | admins | Add an item (with an opening quantity), edit its details |
 | `/api-docs` | everyone signed in | The API reference |
-| `/api/*` | Members' floo keys, and app API keys with the `api` scope | The agent API |
+| `/api/*` | Members' Floo keys, and app API keys with the `api` scope | The agent API |
 
-**Roles.** floo sends each person's app role (`admin` or `member`) in a header that only its gateway can set. The server checks it on every admin page and action.
+**Roles.** Floo sends each person's app role (`admin` or `member`) in a header that only its gateway can set. The server checks it on every admin page and action.
 
 **Data model.**
 
@@ -103,9 +122,9 @@ npm test
 | `POST` | `/api/items/{id}/movements` | Record `{"kind": "out", "quantity": 2, "note": "job 47"}` |
 | `GET` | `/api/openapi.json` | The OpenAPI document |
 
-**Assistant.** The panel in the top bar calls Claude through [floo's model endpoint](https://getfloo.com/docs/guides/models), so there is no API key to add. Model calls need a floo plan that includes them (Pro and up) and bill to your credits; without one the panel says so and the rest of the app works as before. They work only in the deployed app, not under `floo dev`. Change the model in `lib/model.ts`, and what the assistant can do in `lib/assistant.ts`.
+**Assistant.** The panel in the top bar calls Claude through [Floo's model endpoint](https://getfloo.com/docs/guides/models), so there is no API key to add. Model calls need a Floo plan that includes them (Pro and up) and bill to your credits; without one the panel says so and the rest of the app works as before. They work only in the deployed app, not under `floo dev`. Change the model in `lib/model.ts`, and what the assistant can do in `lib/assistant.ts`.
 
-**Cron.** `[cron.low-stock]` in `floo.app.toml` runs `scripts/low-stock.ts` at 13:00 UTC every day, in the web service's image with the same database. Run it now with `floo cron run low-stock --app inventory-tracker`.
+**Cron.** `[cron.low-stock]` in `floo.app.toml` runs `scripts/low-stock.ts` at 13:00 UTC every day, in the web service's image with the same database. Run it now with `floo cron run low-stock`.
 
 ---
 

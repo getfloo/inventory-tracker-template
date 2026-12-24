@@ -1,0 +1,32 @@
+#!/bin/sh
+# Use a fresh database over a private Unix socket.
+set -eu
+cd "$(dirname "$0")/.."
+for tool in initdb pg_ctl psql node; do
+  command -v "$tool" >/dev/null || { echo "Missing $tool on PATH" >&2; exit 1; }
+done
+d=$(mktemp -d /tmp/floo-check.XXXXXXXX)
+cleanup() {
+  if [ -f "$d/db/postmaster.pid" ]; then
+    pg_ctl -D "$d/db" -m fast -w stop >/dev/null || return 1
+  fi
+  rm -r "$d"
+}
+trap cleanup EXIT
+initdb -D "$d/db" -U tester -A trust --locale=C -E UTF8 >/dev/null
+pg_ctl -D "$d/db" -l "$d/server.log" -o "-k $d -c listen_addresses='' -p 5432" -w start >/dev/null
+local_db() {
+  env -i PATH="$PATH" HOME="$d" PGHOST="$d" PGUSER=tester PGDATABASE=postgres PGPORT=5432 \
+    DATABASE_URL=postgres:///postgres "$@"
+}
+tsx="$PWD/node_modules/.bin/tsx"
+local_db "$tsx" scripts/migrate.ts
+local_db node_modules/.bin/vitest run tests/postgres.test.ts
+local_db "$tsx" scripts/migrate.ts
+local_db "$tsx" scripts/low-stock.ts
+result=$(local_db psql -XAt -v ON_ERROR_STOP=1 -c "
+  SELECT quantity_on_hand, (SELECT count(*) FROM stock_movements WHERE kind='out'),
+         (SELECT item_count FROM low_stock_reports)
+    FROM items WHERE sku='TAPE'")
+[ "$result" = "3|1|1" ] || { echo "Unexpected stock result: $result" >&2; exit 1; }
+echo "PASS: 3 rolls left, 1 outbound movement, 1 low-stock item"

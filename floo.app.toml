@@ -27,9 +27,8 @@ port = 3000
 migrate_command = "node_modules/.bin/tsx scripts/migrate.ts"
 # What floo dev runs locally, after migrate_command.
 dev_command = "npm run dev"
-# 0 bills only while serving requests. floo pings the app every five minutes so it
-# stays running and does not cold-start between visits (Postgres still pauses after
-# 5 idle minutes). Set 1 to reserve an instance; it is billed while idle.
+# With zero reserved instances the app can scale to zero. A request can
+# cold-start it. Postgres has a separate idle timer.
 # https://getfloo.com/docs/guides/cold-starts
 min_instances = 0
 
