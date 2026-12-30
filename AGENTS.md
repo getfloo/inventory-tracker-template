@@ -54,8 +54,8 @@ The [stock-sync replay](examples/stock-sync-replay) exercises duplicate and stal
   `loadMessages`, which filters by the signed-in user.
 - The panel is `app/assistant/panel.tsx`; it talks to `app/assistant/route.ts`, which is
   outside `/api` because a browser session calls it. The model, the monthly limit per
-  person and the error messages are in `lib/model.ts`. Model calls need a floo plan that
-  includes them (https://getfloo.com/docs/guides/models). Under `floo dev` they use the session's
+  person and the error messages are in `lib/model.ts`. Model calls need floo's
+  Enterprise plan (https://getfloo.com/docs/guides/models). Under `floo dev` they use the session's
   `FLOO_AI_API_KEY` and bill to dev.
 
 ## Where to work

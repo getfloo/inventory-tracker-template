@@ -45,8 +45,8 @@ export async function modelClient(user: User): Promise<Anthropic> {
 const MESSAGES: Record<string, string> = {
   AI_CUSTOMER_LIMIT_REACHED: "You have reached this month's assistant limit. It resets on the 1st.",
   AI_NOT_ENABLED: "Model calls are not turned on for this app's floo organization yet.",
-  PLAN_FEATURE_MODEL_CALLS: "This app's floo plan does not include model calls. An org admin can upgrade it.",
-  PLAN_TRIAL_NO_MODEL_CALLS: "Model calls start when this app's floo trial ends.",
+  PLAN_FEATURE_MODEL_CALLS: "This app's floo plan does not include model calls. They need the Enterprise plan.",
+  PLAN_TRIAL_NO_MODEL_CALLS: "This app's floo plan does not include model calls. They need the Enterprise plan.",
   SPEND_AUTHORITY_EXHAUSTED: "This app's floo organization is out of credits.",
 };
 
