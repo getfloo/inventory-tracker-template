@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
@@ -13,7 +13,7 @@ import { headers } from "next/headers";
 import { POST } from "../app/assistant/route";
 import { type StoredMessage, modelMessages, openCall, transcript } from "../lib/assistant";
 import { type Item, getItems } from "../lib/inventory";
-import { ModelUnavailable, modelErrorMessage } from "../lib/model";
+import { ModelUnavailable, modelClient, modelErrorMessage } from "../lib/model";
 
 const itemId = "0b8f3c2e-6a1d-4f5b-9c7e-2d4a6b8c0e1f";
 const thinking = { type: "thinking" as const, thinking: "", signature: "sig" };
@@ -82,6 +82,32 @@ describe("modelErrorMessage", () => {
     expect(modelErrorMessage(failure(429, "AI_ORG_CONCURRENCY_LIMIT"))).toContain("busy");
     expect(modelErrorMessage(new ModelUnavailable("Deployed app only."))).toBe("Deployed app only.");
     expect(modelErrorMessage(new Error("connect ECONNREFUSED 10.0.0.1"))).toBe("The assistant could not answer. Try again.");
+  });
+});
+
+describe("modelClient", () => {
+  const user = { kind: "user" as const, id: "user-1", email: "pat@example.com", name: "Pat", role: "member" };
+  const fetched = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    fetched.mockReset().mockResolvedValue(new Response("identity-token"));
+    vi.stubGlobal("fetch", fetched);
+    vi.stubEnv("FLOO_AI_BASE_URL", "https://floo.test/v1");
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("uses the session's key under floo dev, without asking for an identity token", async () => {
+    vi.stubEnv("FLOO_AI_API_KEY", "session-key");
+    expect((await modelClient(user)).apiKey).toBe("session-key");
+    expect(fetched).not.toHaveBeenCalled();
+  });
+
+  it("uses the app's identity token when deployed", async () => {
+    vi.stubEnv("FLOO_AI_API_KEY", undefined);
+    expect((await modelClient(user)).apiKey).toBe("identity-token");
   });
 });
 

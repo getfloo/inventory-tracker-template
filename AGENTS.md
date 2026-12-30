@@ -54,8 +54,9 @@ The [stock-sync replay](examples/stock-sync-replay) exercises duplicate and stal
   `loadMessages`, which filters by the signed-in user.
 - The panel is `app/assistant/panel.tsx`; it talks to `app/assistant/route.ts`, which is
   outside `/api` because a browser session calls it. The model, the monthly limit per
-  person and the error messages are in `lib/model.ts`. Model calls need a floo plan that
-  includes them (https://getfloo.com/docs/guides/models) and work only in the deployed app.
+  person and the error messages are in `lib/model.ts`. Model calls need floo's
+  Enterprise plan (https://getfloo.com/docs/guides/models). Under `floo dev` they use the session's
+  `FLOO_AI_API_KEY` and bill to dev.
 
 ## Where to work
 - Pages: `app/`. `app/layout.tsx` wraps every page in the top bar and a wide content
@@ -90,7 +91,8 @@ is calling in `X-Floo-*` headers; it strips any the client sent.
   returns that user, with their role. An app API key returns `{ kind: "api_key", id, name, keyId,
   scopes }`, where `id` is the key's consumer, stable across key rotation.
 - Use the returned `id` for `actor_id` and any ownership filter, never a submitted id.
-- Use `getDb()`; `DATABASE_URL` is the only credential this app reads. Never
+- Use `getDb()`; `DATABASE_URL`, and `FLOO_AI_API_KEY` under `floo dev`, are the only
+  credentials this app reads. Never
   write connection strings or read `PG*`, keys, or other credentials.
 
 ## Run locally (Node.js 22.12+, 24+, or 26+)
