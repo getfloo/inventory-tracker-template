@@ -9,7 +9,8 @@ export const MODEL = "anthropic/claude-sonnet-5-5";
 /** What one person's assistant may spend per UTC month, in dollars. */
 const MONTHLY_LIMIT_PER_PERSON = "5.00";
 
-// The app proves who it is with a Google identity token, which lasts one hour.
+// A deployed app proves who it is with a Google identity token, which lasts one hour.
+// A laptop has none, so floo dev and floo run set FLOO_AI_API_KEY instead.
 const TOKEN_LIFETIME_MS = 50 * 60 * 1000;
 let cached: { token: string; expiresAt: number } | undefined;
 
@@ -24,7 +25,7 @@ async function identityToken(audience: string): Promise<string> {
   try {
     response = await fetch(url, { headers: { "Metadata-Flavor": "Google" }, cache: "no-store", signal: AbortSignal.timeout(5000) });
   } catch (error) {
-    throw new ModelUnavailable("The assistant works only in the deployed app.", { cause: error });
+    throw new ModelUnavailable("The assistant works only under floo dev or in the deployed app.", { cause: error });
   }
   if (!response.ok) throw new Error(`The metadata server answered ${response.status} for an identity token.`);
   cached = { token: await response.text(), expiresAt: Date.now() + TOKEN_LIFETIME_MS };
@@ -33,10 +34,10 @@ async function identityToken(audience: string): Promise<string> {
 
 export async function modelClient(user: User): Promise<Anthropic> {
   const baseURL = process.env.FLOO_AI_BASE_URL;
-  if (!baseURL) throw new ModelUnavailable("The assistant works only in the deployed app.");
+  if (!baseURL) throw new ModelUnavailable("The assistant works only under floo dev or in the deployed app.");
   return new Anthropic({
     baseURL: baseURL.replace(/\/v1$/, ""), // the SDK adds /v1 itself
-    apiKey: await identityToken(baseURL),
+    apiKey: process.env.FLOO_AI_API_KEY || await identityToken(baseURL),
     defaultHeaders: { "X-Floo-Customer": user.id, "X-Floo-Customer-Limit": MONTHLY_LIMIT_PER_PERSON },
   });
 }

@@ -122,7 +122,7 @@ npm test
 | `POST` | `/api/items/{id}/movements` | Record `{"kind": "out", "quantity": 2, "note": "job 47"}` |
 | `GET` | `/api/openapi.json` | The OpenAPI document |
 
-**Assistant.** The panel in the top bar calls Claude through [Floo's model endpoint](https://getfloo.com/docs/guides/models), so there is no API key to add. Model calls need a Floo plan that includes them (Pro and up) and bill to your credits; without one the panel says so and the rest of the app works as before. They work only in the deployed app, not under `floo dev`. Change the model in `lib/model.ts`, and what the assistant can do in `lib/assistant.ts`.
+**Assistant.** The panel in the top bar calls Claude through [Floo's model endpoint](https://getfloo.com/docs/guides/models), so there is no API key to add. Model calls need a Floo plan that includes them (Pro and up) and bill to your credits; without one the panel says so and the rest of the app works as before. They work in the deployed app and under `floo dev`, where they bill to your app's dev environment. Change the model in `lib/model.ts`, and what the assistant can do in `lib/assistant.ts`.
 
 **Cron.** `[cron.low-stock]` in `floo.app.toml` runs `scripts/low-stock.ts` at 13:00 UTC every day, in the web service's image with the same database. Run it now with `floo cron run low-stock`.
 
